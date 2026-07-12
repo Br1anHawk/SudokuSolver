@@ -1,5 +1,6 @@
 from datetime import datetime
 
+import aiofiles
 import aioftp
 import asyncio
 
@@ -16,6 +17,7 @@ class FtpFileManager:
         self.password = password
         self.port = port
         self.ftp = None
+        self.downloading_timeout = 10
 
     async def connect(self):
         self.ftp = aioftp.Client()
@@ -35,11 +37,20 @@ class FtpFileManager:
         print(f"Uploaded: {local} -> {remote}")
 
     async def download(self, remote, local):
-        async with self.ftp.download_stream(remote) as stream:
-            with open(local, 'wb') as f:
-                async for chunk in stream.iter_by_block():
-                    f.write(chunk)
-        print(f"Downloaded: {remote} -> {local}")
+        try:
+            async with self.ftp.download_stream(remote) as stream:
+                async with aiofiles.open(local, 'wb') as f:
+                    it = stream.iter_by_block()
+                    try:
+                        while True:
+                            chunk = await asyncio.wait_for(it.__anext__(), timeout=self.downloading_timeout)
+                            await f.write(chunk)
+                    except StopAsyncIteration:
+                        pass  # Нормальное завершение
+        except asyncio.TimeoutError:
+            print(f"Timeout downloading {remote}")
+        except Exception as e:
+            print(f"Error downloading {remote}: {e}")
 
     async def list(self, path='.'):
         files_name_list = []
@@ -56,11 +67,12 @@ class FtpFileManager:
             # print(f"{'📁' if info["type"] == "directory" else '📄'} {path.name} - {info["size"]} bytes - {datetime.strptime(info["modify"], "%Y%m%d%H%M%S")}")
             files_name_list.append({
                 'file_name': path.name,
-                'modify': datetime.strptime(info["modify"], "%Y%m%d%H%M%S")
+                'modify': datetime.strptime(info["modify"], "%Y%m%d%H%M%S"),
+                'size': int(info["size"])
             })
         # Сортировка от новых к старым (reverse=True)
         files_name_list.sort(key=lambda x: x['modify'], reverse=True)
-        return files_name_list[0]['file_name']
+        return files_name_list[0]['file_name'], files_name_list[0]['size']
 
 
 # Использование

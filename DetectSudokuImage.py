@@ -1,7 +1,7 @@
 import asyncio
 
 from pathlib import Path
-from typing import List
+from typing import List, Tuple
 
 import cv2
 import numpy as np
@@ -33,7 +33,7 @@ class DetectSudokuImage:
         )
 
 
-    async def process_image(self, image_path: str) -> List[List[int]]:
+    async def process_image(self, image_path: str) -> Tuple[List[List[int | None]], bool]:
         """
         Asynchronously processes an image of a Sudoku puzzle to extract the board state.
 
@@ -76,13 +76,14 @@ class DetectSudokuImage:
         cell_h = h / self.grid_size
         cell_w = w / self.grid_size
 
-        board_data: List[List[int]] = []
+        board_data: List[List[int | None]] = []
+        is_data_grid_valid = True
 
         # Temporary directory for saving extracted cells (using pathlib)
         temp_dir = Path(tempfile.gettempdir()) / "sudoku_cells"
         temp_dir.mkdir(exist_ok=True)
 
-        async def process_cell(row_idx: int, col_idx: int, cell_img: np.ndarray) -> int:
+        async def process_cell(row_idx: int, col_idx: int, cell_img: np.ndarray) -> int | None:
             """
             Helper coroutine to extract a cell and run OCR.
 
@@ -114,13 +115,15 @@ class DetectSudokuImage:
                 print(f"Digit - {result[0]['rec_texts']}, scores - {result[0]['rec_scores']}.") #
                 texts = result[0]['rec_texts'] # text
                 text = texts[0].strip() if texts else ''
-                digit = int(text) if text.isdigit() else 0
+                if len(text) == 0:
+                    return 0
+                digit = int(text) if text.isdigit() else None
 
                 return digit
 
             except Exception as e:
                 print(e)
-                return 0
+                return None
 
         # Iterate over each cell in the grid
         for r in range(self.grid_size):
@@ -147,11 +150,13 @@ class DetectSudokuImage:
 
                 # Recognize number asynchronously
                 recognized_num = await process_cell(r, c, resized_cell)
+                if recognized_num is None:
+                    is_data_grid_valid = False
                 row_data.append(recognized_num)
 
             board_data.append(row_data)
 
-        return board_data
+        return board_data, is_data_grid_valid
 
 
 # Import tempfile for the example usage below

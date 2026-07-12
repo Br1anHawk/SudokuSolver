@@ -1,20 +1,21 @@
 import asyncio
+import time
 from typing import List, Optional, Tuple
 
 
-async def _check_hidden_single(row_start: int, col_start: int, count: int) -> bool:
-    """
-    Checks rows and columns for Hidden Singles.
-    Returns True if a change was made.
-    """
-    # Check Rows
-    for r in range(row_start, row_start + 1):  # Fixed to check specific row
-        # Actually, let's iterate all rows/cols properly but efficiently
-        pass
-
-    # Re-implementing cleanly inside the loop above is better,
-    # but let's make a dedicated helper for clarity and speed.
-    return False
+# async def _check_hidden_single(row_start: int, col_start: int, count: int) -> bool:
+#     """
+#     Checks rows and columns for Hidden Singles.
+#     Returns True if a change was made.
+#     """
+#     # Check Rows
+#     for r in range(row_start, row_start + 1):  # Fixed to check specific row
+#         # Actually, let's iterate all rows/cols properly but efficiently
+#         pass
+#
+#     # Re-implementing cleanly inside the loop above is better,
+#     # but let's make a dedicated helper for clarity and speed.
+#     return False
 
 
 class UltraFastSudokuSolverV2:
@@ -88,15 +89,16 @@ class UltraFastSudokuSolverV2:
                             self.grid[r][c] = num
                             changed = True
 
+
             # 2. Check for Hidden Singles (A number appears only once in a unit)
             # Optimization: Only check units that contain at least one empty cell to save time
             if not changed:
                 # Rows
                 for r in range(9):
-                    if await _check_hidden_single(r, 0, 9): changed = True
+                    if await self._check_hidden_single_row(r): changed = True
                 # Cols
                 for c in range(9):
-                    if await _check_hidden_single(0, c, 1): changed = True
+                    if await self._check_hidden_single_col(c): changed = True
                 # Boxes
                 for br in (0, 3, 6):
                     for bc in (0, 3, 6):
@@ -220,25 +222,37 @@ class UltraFastSudokuSolverV2:
 # Example usage
 if __name__ == "__main__":
     # Hardcoded Extreme Puzzle (Example)
+    puzzle_for_copy = [
+        [0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0, 0, 0],
+    ]
     puzzle = [
-        [0, 0, 0, 0, 0, 0, 0, 0, 0],
-        [0, 0, 0, 0, 0, 0, 0, 0, 0],
-        [0, 0, 0, 0, 0, 0, 0, 0, 0],
-        [0, 0, 0, 0, 0, 0, 0, 0, 0],
-        [0, 0, 0, 0, 0, 0, 0, 0, 0],
-        [0, 0, 0, 0, 0, 0, 0, 0, 0],
-        [0, 0, 0, 0, 0, 0, 0, 0, 0],
-        [0, 0, 0, 0, 0, 0, 0, 0, 0],
-        [0, 0, 0, 0, 0, 0, 0, 0, 0]
+        [0, 0, 0, 0, 0, 0, 0, 1, 4],
+        [0, 0, 0, 0, 0, 0, 2, 0, 3],
+        [8, 0, 0, 0, 5, 0, 0, 0, 0],
+        [0, 0, 0, 2, 0, 7, 0, 0, 0],
+        [0, 3, 1, 0, 0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 6, 5, 0],
+        [6, 0, 0, 0, 0, 0, 7, 0, 0],
+        [0, 0, 0, 1, 4, 0, 0, 0, 0],
+        [0, 0, 0, 3, 0, 0, 0, 0, 0],
     ]
 
 
     async def main():
         solver = UltraFastSudokuSolverV2(puzzle)
+        start = time.time()
         solution = await solver.solve()
-
+        end = time.time()
         if solution:
-            print("Solved in <1ms:")
+            print(f"Solved in {start - end} second")
             for row in solution:
                 print(row)
         else:
